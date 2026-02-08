@@ -1,8 +1,7 @@
-use axum::{ Router,serve::Serve };
-use tokio::net::TcpListener;
-use tower_http::services::ServeDir;
+use axum::{http::StatusCode, response::IntoResponse, routing::post, serve::Serve, Router};
 use std::error::Error;
-
+use tokio::net::TcpListener;
+use tower_http::services::{ServeDir, ServeFile};
 
 // This struct encapsulates our application-related logic.
 pub struct Application {
@@ -14,9 +13,15 @@ pub struct Application {
 
 impl Application {
     pub async fn build(address: &str) -> Result<Self, Box<dyn Error>> {
-        let assets_dir = ServeDir::new("assets");
+        let assets_dir =
+            ServeDir::new("assets").not_found_service(ServeFile::new("assets/index.html"));
         let router = Router::new()
-        .fallback_service(assets_dir);
+            .fallback_service(assets_dir)
+            .route("/signup", post(Self::signup))
+            .route("/login", post(Self::login))
+            .route("/logout", post(Self::logout))
+            .route("/verify-2fa", post(Self::verify_2fa))
+            .route("/verify-token", post(Self::verify_token));
 
         let listener = tokio::net::TcpListener::bind(address).await?;
         let address = listener.local_addr()?.to_string();
@@ -28,5 +33,20 @@ impl Application {
     pub async fn run(self) -> Result<(), std::io::Error> {
         println!("listening on {}", &self.address);
         self.server.await
+    }
+    async fn signup() -> impl IntoResponse {
+        StatusCode::OK.into_response()
+    }
+    async fn login() -> impl IntoResponse {
+        StatusCode::OK.into_response()
+    }
+    async fn logout() -> impl IntoResponse {
+        StatusCode::OK.into_response()
+    }
+    async fn verify_2fa() -> impl IntoResponse {
+        StatusCode::OK.into_response()
+    }
+    async fn verify_token() -> impl IntoResponse {
+        StatusCode::OK.into_response()
     }
 }
