@@ -1,11 +1,37 @@
-use crate::helpers::TestApp;
+use crate::helpers::{get_random_email, TestApp};
 
 #[tokio::test]
-async fn signup_test() {
+async fn should_return_422_if_malformed_input() {
     let app = TestApp::new().await;
 
-    let response = app.signup("testuser", "testpassword").await;
+    let random_email = get_random_email(); // Call helper method to generate email
 
-    assert_eq!(response.status().as_u16(), 200);
-    // assert_eq!(response.headers().get("content-type").unwrap(), "text/html");
+    let test_cases = [
+        // missing email
+        serde_json::json!({
+            "password": "password123",
+            "requires2FA": true
+        }),
+        // missing password
+        serde_json::json!({
+            "email": random_email,
+            "requires2FA": true
+        }),
+        // wrong field name for email
+        serde_json::json!({
+            "emailAddress": random_email,
+            "password": "password123",
+            "requires2FA": true
+        }),
+    ];
+
+    for test_case in test_cases.iter() {
+        let response = app.signup(test_case).await; // call `post_signup`
+        assert_eq!(
+            response.status().as_u16(),
+            422,
+            "Failed for input: {:?}",
+            test_case
+        );
+    }
 }
